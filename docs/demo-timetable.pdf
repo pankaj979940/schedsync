@@ -1,0 +1,135 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 6639 >> stream
+1 1 1 rg 0 0 595 842 re f
+0.04 0.09 0.24 rg 36 742 523 66 re f
+0.15 0.94 0.63 rg 36 738 523 4 re f
+BT /F2 15 Tf 1 1 1 rg 52 780 Td (B.Tech CSE - Weekly College Timetable \(Demo\)) Tj ET
+BT /F1 10 Tf 0.78 0.85 0.98 rg 52 760 Td (Semester V, Section A  |  Irregular Campus Schedule for SchedSync OCR Test) Tj ET
+BT /F2 9.5 Tf 0.15 0.94 0.63 rg 462 780 Td (TEAM ERROR 404) Tj ET
+0.17 0.49 1.00 rg 36 686 523 30 re f
+BT /F2 10 Tf 1 1 1 rg 44 697 Td (Day) Tj ET
+BT /F2 10 Tf 1 1 1 rg 94 697 Td (Time) Tj ET
+BT /F2 10 Tf 1 1 1 rg 186 697 Td (Subject / Session) Tj ET
+BT /F2 10 Tf 1 1 1 rg 384 697 Td (Type) Tj ET
+BT /F2 10 Tf 1 1 1 rg 454 697 Td (Room / Location) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 656 m 559 656 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 667 Td (Mon) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 667 Td (09:00 - 10:00) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 667 Td (Data Structures Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 667 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 667 Td (Room 204) Tj ET
+0.95 0.97 1.00 rg 36 626 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 626 m 559 626 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 637 Td (Mon) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 637 Td (11:30 - 13:00) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 637 Td (Operating Systems Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 637 Td (Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 637 Td (Lab 115) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 596 m 559 596 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 607 Td (Mon) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 607 Td (13:45 - 15:15) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 607 Td (Database Management Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 607 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 607 Td (Room 308) Tj ET
+0.95 0.97 1.00 rg 36 566 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 566 m 559 566 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 577 Td (Mon) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 577 Td (17:00 - 18:00) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 577 Td (AI & Ethics Seminar) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 577 Td (Seminar) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 577 Td (Hall 102) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 536 m 559 536 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 547 Td (Tue) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 547 Td (09:00 - 10:30) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 547 Td (Computer Networks Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 547 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 547 Td (Room 210) Tj ET
+0.95 0.97 1.00 rg 36 506 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 506 m 559 506 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 517 Td (Tue) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 517 Td (11:15 - 12:45) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 517 Td (Discrete Mathematics Tutorial) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 517 Td (Tutorial) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 517 Td (Room 104) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 476 m 559 476 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 487 Td (Wed) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 487 Td (09:30 - 11:30) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 487 Td (DBMS Practical Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 487 Td (Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 487 Td (Lab 202) Tj ET
+0.95 0.97 1.00 rg 36 446 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 446 m 559 446 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 457 Td (Wed) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 457 Td (13:15 - 14:15) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 457 Td (Software Engineering Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 457 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 457 Td (Room 305) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 416 m 559 416 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 427 Td (Wed) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 427 Td (15:45 - 17:45) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 427 Td (Machine Learning Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 427 Td (Lab) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 427 Td (Lab 301) Tj ET
+0.95 0.97 1.00 rg 36 386 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 386 m 559 386 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 397 Td (Thu) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 397 Td (09:00 - 10:00) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 397 Td (Operating Systems Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 397 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 397 Td (Room 204) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 356 m 559 356 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 367 Td (Thu) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 367 Td (11:45 - 13:15) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 367 Td (Cloud Foundations Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 367 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 367 Td (Room 402) Tj ET
+0.95 0.97 1.00 rg 36 326 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 326 m 559 326 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 337 Td (Fri) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 337 Td (09:30 - 11:00) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 337 Td (Design & Analysis of Algorithms) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 337 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 337 Td (Room 201) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 296 m 559 296 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 307 Td (Fri) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 307 Td (12:45 - 14:15) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 307 Td (Minor Project Review) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 307 Td (Review) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 307 Td (Innovation Lab) Tj ET
+0.95 0.97 1.00 rg 36 266 523 30 re f
+0.82 0.87 0.94 RG 0.6 w 36 266 m 559 266 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 277 Td (Fri) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 277 Td (15:00 - 16:30) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 277 Td (Technical Communication) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 277 Td (Lecture) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 277 Td (Room 108) Tj ET
+0.82 0.87 0.94 RG 0.6 w 36 236 m 559 236 l S
+BT /F2 9.5 Tf 0.08 0.25 0.68 rg 44 247 Td (Sat) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 94 247 Td (10:00 - 11:30) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 186 247 Td (Coding Club Workshop) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 384 247 Td (Workshop) Tj ET
+BT /F1 9.5 Tf 0.08 0.12 0.22 rg 454 247 Td (Auditorium B) Tj ET
+0.68 0.76 0.88 RG 1 w 36 236 523 480 re S
+0.93 0.97 1.00 rg 36 182 523 36 re f
+0.17 0.49 1.00 rg 36 182 4 36 re f
+BT /F2 9 Tf 0.08 0.20 0.48 rg 48 203 Td (SchedSync Demo Highlights:) Tj ET
+BT /F1 8.5 Tf 0.20 0.28 0.40 rg 48 191 Td (Light days \(Tue, Thu, Sat\) end near 1:00 PM  |  Heavy days \(Mon, Wed\) end near 6:00 PM  |  45-105 min campus gaps) Tj ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+7087
+%%EOF

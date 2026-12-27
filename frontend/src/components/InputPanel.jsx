@@ -136,21 +136,24 @@ export default function InputPanel({
             <input
               ref={fileRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp,application/pdf"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,image/png,image/jpeg,image/webp,application/pdf,text/plain"
               className="hidden"
-              onChange={(e) => handleFile(e.target.files?.[0])}
+              onChange={(e) => {
+                handleFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
             />
             <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#2b7cff]/15 text-[#4e95ff]">
               {isBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
             </div>
             <p className="text-xs font-bold text-white">
-              Drop screenshot or PDF timetable
+              Drop PDF, screenshot, or TXT timetable
             </p>
             <p className="mt-1 text-[11px] text-[#9fb0d6]">
               Powered by <span className="font-semibold text-[#25f0a0]">Gemini Vision (gemini-helium)</span>
             </p>
             <p className="mt-2 rounded-full bg-[#14224a] px-2.5 py-0.5 text-[10px] text-[#9fb0d6]">
-              PNG • JPG • WEBP • PDF (up to 15 MB)
+              PDF • PNG • JPG • WEBP • TXT
             </p>
           </div>
         )}

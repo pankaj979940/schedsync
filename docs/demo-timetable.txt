@@ -1,0 +1,15 @@
+Mon 09:00-10:00 Data Structures Lecture Room 204
+Mon 11:30-13:00 Operating Systems Practical Lab 115
+Mon 13:45-15:15 Database Management Lecture Room 308
+Mon 17:00-18:00 AI & Ethics Seminar Hall 102
+Tue 09:00-10:30 Computer Networks Lecture Room 210
+Tue 11:15-12:45 Discrete Mathematics Tutorial Room 104
+Wed 09:30-11:30 DBMS Practical Lab 202
+Wed 13:15-14:15 Software Engineering Lecture Room 305
+Wed 15:45-17:45 Machine Learning Practical Lab 301
+Thu 09:00-10:00 Operating Systems Lecture Room 204
+Thu 11:45-13:15 Cloud Foundations Lecture Room 402
+Fri 09:30-11:00 Design & Analysis of Algorithms Room 201
+Fri 12:45-14:15 Minor Project Review Innovation-Lab
+Fri 15:00-16:30 Technical Communication Room 108
+Sat 10:00-11:30 Coding Club Workshop Auditorium-B

@@ -132,9 +132,10 @@ export default function App() {
         setSlots(res.data.slots);
         setEnergyDays([]);
         setLastChanges([]);
+        const usedGemini = !['smart-pdf-fallback', 'smart-fallback-parser'].includes(res.data.source_engine);
         setStatusMessage({
           tone: 'ok',
-          text: `Gemini Vision extracted ${res.data.slots.length} slots from "${file.name}". Review them in the Edit Table tab.`,
+          text: `${usedGemini ? 'Gemini Vision' : 'Smart PDF Parser'} extracted ${res.data.slots.length} slots from "${file.name}". Review them in the Edit Table tab.`,
         });
         setView('editor');
         showToast(`OCR extracted ${res.data.slots.length} slots!`);

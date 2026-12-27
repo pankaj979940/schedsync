@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Demo College Timetable — B.Tech CSE Sem V</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f6fb; color: #0f172a; padding: 32px; }
+    .sheet { max-width: 960px; margin: 0 auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 28px; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08); }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 22px; color: #0f172a; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: #475569; }
+    .meta { text-align: right; font-size: 12px; color: #334155; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #1e3a8a; color: #ffffff; padding: 10px 12px; text-align: left; }
+    td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .day { font-weight: bold; color: #1d4ed8; }
+    .lab { background: #dbeafe; color: #1e40af; font-weight: bold; padding: 2px 7px; border-radius: 6px; font-size: 11px; }
+    .lec { background: #dcfce7; color: #166534; font-weight: bold; padding: 2px 7px; border-radius: 6px; font-size: 11px; }
+    .sem { background: #fef3c7; color: #92400e; font-weight: bold; padding: 2px 7px; border-radius: 6px; font-size: 11px; }
+    .note { margin-top: 16px; font-size: 12px; color: #475569; background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 12px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="header">
+      <div>
+        <h1>Institute of Engineering &amp; Technology — Weekly Timetable</h1>
+        <p class="sub">Department of Computer Science &amp; Engineering • Irregular Campus Demo Schedule</p>
+      </div>
+      <div class="meta">
+        <strong>Batch:</strong> B.Tech CSE (Sem V - Sec A)<br />
+        <strong>Sample for:</strong> SchedSync (Team ERROR 404)
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Day</th>
+          <th>Time</th>
+          <th>Subject / Session</th>
+          <th>Type</th>
+          <th>Room / Location</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="day">Mon</td><td>09:00 - 10:00</td><td>Data Structures Lecture</td><td><span class="lec">Lecture</span></td><td>Room 204</td></tr>
+        <tr><td class="day">Mon</td><td>11:30 - 13:00</td><td>Operating Systems Lab</td><td><span class="lab">Lab</span></td><td>Lab 115</td></tr>
+        <tr><td class="day">Mon</td><td>13:45 - 15:15</td><td>Database Management Lecture</td><td><span class="lec">Lecture</span></td><td>Room 308</td></tr>
+        <tr><td class="day">Mon</td><td>17:00 - 18:00</td><td>AI &amp; Ethics Seminar</td><td><span class="sem">Seminar</span></td><td>Hall 102</td></tr>
+        <tr><td class="day">Tue</td><td>09:00 - 10:30</td><td>Computer Networks Lecture</td><td><span class="lec">Lecture</span></td><td>Room 210</td></tr>
+        <tr><td class="day">Tue</td><td>11:15 - 12:45</td><td>Discrete Mathematics Tutorial</td><td><span class="lec">Tutorial</span></td><td>Room 104</td></tr>
+        <tr><td class="day">Wed</td><td>09:30 - 11:30</td><td>DBMS Practical Lab</td><td><span class="lab">Lab</span></td><td>Lab 202</td></tr>
+        <tr><td class="day">Wed</td><td>13:15 - 14:15</td><td>Software Engineering Lecture</td><td><span class="lec">Lecture</span></td><td>Room 305</td></tr>
+        <tr><td class="day">Wed</td><td>15:45 - 17:45</td><td>Machine Learning Lab</td><td><span class="lab">Lab</span></td><td>Lab 301</td></tr>
+        <tr><td class="day">Thu</td><td>09:00 - 10:00</td><td>Operating Systems Lecture</td><td><span class="lec">Lecture</span></td><td>Room 204</td></tr>
+        <tr><td class="day">Thu</td><td>11:45 - 13:15</td><td>Cloud Foundations Lecture</td><td><span class="lec">Lecture</span></td><td>Room 402</td></tr>
+        <tr><td class="day">Fri</td><td>09:30 - 11:00</td><td>Design &amp; Analysis of Algorithms</td><td><span class="lec">Lecture</span></td><td>Room 201</td></tr>
+        <tr><td class="day">Fri</td><td>12:45 - 14:15</td><td>Minor Project Review</td><td><span class="lab">Review</span></td><td>Innovation Lab</td></tr>
+        <tr><td class="day">Fri</td><td>15:00 - 16:30</td><td>Technical Communication</td><td><span class="lec">Lecture</span></td><td>Room 108</td></tr>
+        <tr><td class="day">Sat</td><td>10:00 - 11:30</td><td>Coding Club Workshop</td><td><span class="sem">Workshop</span></td><td>Auditorium B</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Tip:</strong> Print or screenshot this table, or upload <code>demo-timetable.pdf</code> directly inside SchedSync's <strong>Photo/PDF</strong> tab (when the FastAPI + Gemini backend is connected). Notice how Tue/Thu/Sat finish near 1:00 PM while Mon/Wed run until ~6:00 PM!
+    </div>
+  </div>
+</body>
+</html>
