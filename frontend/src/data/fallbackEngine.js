@@ -219,11 +219,15 @@ export function localParseText(rawText, profileHint = 'College Student') {
   };
 }
 
-export function localBuildPlan(slots, goals, energyDays = [], changes = []) {
+export function localBuildPlan(slots, goals, energyDays = [], changes = [], customBlocks = []) {
   const lowEnergySet = new Set(energyDays);
   const byDay = Object.fromEntries(DAY_ORDER.map((d) => [d, []]));
   for (const s of slots) {
     if (!s.cancelled && byDay[s.day]) byDay[s.day].push(s);
+  }
+  const customByDay = Object.fromEntries(DAY_ORDER.map((d) => [d, []]));
+  for (const cb of customBlocks || []) {
+    if (customByDay[cb.day]) customByDay[cb.day].push(cb);
   }
 
   const dayMeta = {};
@@ -426,9 +430,39 @@ export function localBuildPlan(slots, goals, energyDays = [], changes = []) {
     }
 
     let cursor = Math.max(meta.endMin + 30, meta.load === 'light' ? 13 * 60 + 30 : meta.endMin + 30);
+    const gymAfterMin = goals.gym_after_time ? toMinutes(goals.gym_after_time) : 0;
     const firstStart = meta.slots.length ? Math.min(...meta.slots.map((s) => toMinutes(s.start))) : 10 * 60;
 
-    if (goals.preferred_workout_window === 'morning' && gymDays.has(day) && firstStart >= 8 * 60 + 45) {
+    // Insert AI-pinned / user-prompted custom blocks for this day first
+    const dayCustom = customByDay[day] || [];
+    const customCategoriesToday = new Set(dayCustom.map((cb) => cb.category));
+    for (const cb of dayCustom) {
+      const cbStart = toMinutes(cb.start);
+      const cbEnd = toMinutes(cb.end);
+      const dur = Math.max(15, cbEnd - cbStart);
+      blocks.push({
+        id: cb.id || `ai-${day}-${cb.category}-${cb.start}`,
+        day,
+        title: cb.title,
+        start: cb.start,
+        end: cb.end,
+        duration_min: dur,
+        room: cb.room || (cb.category === 'gym' ? 'Fitness Center' : cb.category === 'sports' ? 'Sports Ground / Court' : 'Study Desk'),
+        category: cb.category || 'gym',
+        source: 'ai_command',
+        reason: cb.reason || 'Added from your AI prompt.',
+      });
+      if (cb.category === 'gym') gymScheduled += 1;
+      else if (cb.category === 'sports') sportsScheduled += 1;
+      else if (cb.category === 'study' || cb.category === 'coding') {
+        studyScheduledMin += dur;
+        remainingStudyMin = Math.max(0, remainingStudyMin - dur);
+      }
+      if (cb.category === 'gym') gymDays.delete(day);
+      if (cb.category === 'sports') sportsDays.delete(day);
+    }
+
+    if (goals.preferred_workout_window === 'morning' && gymDays.has(day) && !gymAfterMin && firstStart >= 8 * 60 + 45) {
       const gymEnd = Math.min(firstStart - 30, 7 * 60 + goals.gym_duration_min);
       if (gymEnd - 7 * 60 >= 40) {
         blocks.push({
@@ -448,28 +482,30 @@ export function localBuildPlan(slots, goals, energyDays = [], changes = []) {
       }
     }
 
-    if (gymDays.has(day)) {
+    if (gymDays.has(day) && !customCategoriesToday.has('gym')) {
       const dur = meta.load === 'heavy' ? Math.min(goals.gym_duration_min, 45) : goals.gym_duration_min;
+      const gymStart = gymAfterMin ? Math.max(cursor, gymAfterMin) : cursor;
       blocks.push({
         id: `gym-${day}`,
         day,
-        title: meta.load === 'heavy' ? 'Light Mobility / Gym' : 'Gym Workout (Strength)',
-        start: fromMinutes(cursor),
-        end: fromMinutes(cursor + dur),
+        title: meta.load === 'heavy' ? 'Light Mobility / Gym' : `Gym Workout (${dur} min)`,
+        start: fromMinutes(gymStart),
+        end: fromMinutes(gymStart + dur),
         duration_min: dur,
         room: 'Fitness Center',
         category: 'gym',
         source: 'adaptive_balancer',
-        reason:
-          meta.load === 'heavy'
+        reason: gymAfterMin
+          ? `Scheduled after ${format12h(goals.gym_after_time)} per your preference.`
+          : meta.load === 'heavy'
             ? 'Heavy day (late finish) — capped at 45 min with zero extra cramming.'
             : `Light day finishes at ${format12h(fromMinutes(meta.endMin))} — ideal for full workout.`,
       });
-      cursor += dur + 30;
+      if (!gymAfterMin) cursor = gymStart + dur + 30;
       gymScheduled += 1;
     }
 
-    if (sportsDays.has(day)) {
+    if (sportsDays.has(day) && !customCategoriesToday.has('sports')) {
       const dur = meta.load === 'heavy' ? 45 : goals.sports_duration_min;
       blocks.push({
         id: `sports-${day}`,
@@ -649,4 +685,332 @@ export function localChaosReplan({ slots, goals, energyDays, eventType, day, slo
 
   after.changes = changes;
   return { slots: updatedSlots, energy_days: updatedEnergy, plan: after };
+}
+
+export function applyAiActions(actions, state) {
+  let nextSlots = state.slots.map((s) => ({ ...s }));
+  let nextGoals = { ...state.goals };
+  let nextEnergy = [...state.energyDays];
+  let nextCustom = [...(state.customBlocks || [])];
+  const applied = [];
+  let focusDay = null;
+
+  for (const act of actions || []) {
+    if (!act || !act.type) continue;
+
+    if (act.type === 'clear_custom_blocks') {
+      const cat = act.category;
+      const beforeLen = nextCustom.length;
+      nextCustom = cat ? nextCustom.filter((cb) => cb.category !== cat) : [];
+      if (nextCustom.length < beforeLen) {
+        applied.push(cat ? `Cleared old custom ${cat} blocks` : 'Cleared custom AI blocks');
+      }
+    } else if (act.type === 'update_goals') {
+      const updates = [];
+      if (typeof act.gym_per_week === 'number') {
+        nextGoals.gym_per_week = Math.max(0, Math.min(6, Math.round(act.gym_per_week)));
+        updates.push(`gym ${nextGoals.gym_per_week} days/wk`);
+      }
+      if (typeof act.sports_per_week === 'number') {
+        nextGoals.sports_per_week = Math.max(0, Math.min(5, Math.round(act.sports_per_week)));
+        updates.push(`sports ${nextGoals.sports_per_week} days/wk`);
+      }
+      if (typeof act.study_hours_per_week === 'number') {
+        nextGoals.study_hours_per_week = Math.max(0, Math.min(30, Math.round(act.study_hours_per_week)));
+        updates.push(`study ${nextGoals.study_hours_per_week} hrs/wk`);
+      }
+      if (typeof act.gym_duration_min === 'number') {
+        nextGoals.gym_duration_min = Math.max(15, Math.min(120, Math.round(act.gym_duration_min)));
+        updates.push(`gym ${nextGoals.gym_duration_min} min`);
+      }
+      if (typeof act.sports_duration_min === 'number') {
+        nextGoals.sports_duration_min = Math.max(20, Math.min(150, Math.round(act.sports_duration_min)));
+        updates.push(`sports ${nextGoals.sports_duration_min} min`);
+      }
+      if (['evening', 'morning', 'flexible'].includes(act.preferred_workout_window)) {
+        nextGoals.preferred_workout_window = act.preferred_workout_window;
+        updates.push(`window: ${act.preferred_workout_window}`);
+      }
+      if (typeof act.gym_after_time === 'string' && /^\d{2}:\d{2}$/.test(act.gym_after_time)) {
+        nextGoals.gym_after_time = act.gym_after_time;
+        updates.push(`gym after ${format12h(act.gym_after_time)}`);
+      }
+      if (updates.length) applied.push(`Updated goals (${updates.join(', ')})`);
+    } else if (act.type === 'add_custom_block') {
+      const targetDays = Array.isArray(act.days) && act.days.length
+        ? act.days.filter((d) => DAY_ORDER.includes(d))
+        : (act.day && DAY_ORDER.includes(act.day) ? [act.day] : []);
+      const start = /^\d{2}:\d{2}$/.test(act.start || '') ? act.start : '18:00';
+      const end = /^\d{2}:\d{2}$/.test(act.end || '') ? act.end : fromMinutes(toMinutes(start) + 30);
+      const category = ['gym', 'sports', 'study', 'coding', 'revision', 'break'].includes(act.category) ? act.category : 'gym';
+      const title = act.title || `${category[0].toUpperCase()}${category.slice(1)} (${Math.max(15, toMinutes(end) - toMinutes(start))} min)`;
+      const room = act.room || (category === 'gym' ? 'Fitness Center' : category === 'sports' ? 'Sports Ground / Court' : 'Study Desk');
+
+      if (targetDays.length && toMinutes(end) > toMinutes(start)) {
+        for (const d of targetDays) {
+          nextCustom.push({
+            id: `ai-${category}-${d}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            day: d,
+            title,
+            start,
+            end,
+            room,
+            category,
+            reason: `Scheduled by SchedSync AI (${format12h(start)}–${format12h(end)}).`,
+          });
+        }
+        if (!focusDay) focusDay = targetDays[0];
+        applied.push(`Scheduled "${title}" on ${targetDays.join(', ')} (${format12h(start)}–${format12h(end)})`);
+      }
+    } else if (act.type === 'set_low_energy') {
+      const targetDays = Array.isArray(act.days) && act.days.length
+        ? act.days.filter((d) => DAY_ORDER.includes(d))
+        : (act.day && DAY_ORDER.includes(act.day) ? [act.day] : []);
+      const enable = act.enabled !== false;
+      for (const d of targetDays) {
+        if (enable && !nextEnergy.includes(d)) nextEnergy.push(d);
+        if (!enable) nextEnergy = nextEnergy.filter((x) => x !== d);
+      }
+      if (targetDays.length) {
+        if (!focusDay) focusDay = targetDays[0];
+        applied.push(`${enable ? 'Enabled' : 'Disabled'} Low-Energy Recovery on ${targetDays.join(', ')}`);
+      }
+    } else if (act.type === 'cancel_matching') {
+      const kw = (act.keyword || '').toLowerCase().trim();
+      const targetDay = act.day && DAY_ORDER.includes(act.day) ? act.day : null;
+      let count = 0;
+      nextSlots = nextSlots.map((s) => {
+        if (s.cancelled) return s;
+        if (targetDay && s.day !== targetDay) return s;
+        if (kw && !s.title.toLowerCase().includes(kw) && !s.room.toLowerCase().includes(kw)) return s;
+        if (!kw && !targetDay) return s;
+        if (!kw && count >= 1) return s;
+        count += 1;
+        if (!focusDay) focusDay = s.day;
+        return { ...s, cancelled: true };
+      });
+      if (count > 0) applied.push(`Cancelled ${count} matching session(s)${targetDay ? ` on ${targetDay}` : ''}`);
+    }
+  }
+
+  return {
+    slots: nextSlots,
+    goals: nextGoals,
+    energyDays: nextEnergy,
+    customBlocks: nextCustom,
+    applied,
+    focusDay,
+  };
+}
+
+export function localParseAiCommand(rawPrompt, { slots, goals, energyDays, plan }) {
+  const text = (rawPrompt || '').trim();
+  const low = text.toLowerCase();
+  const actions = [];
+
+  // 1) Detect explicit days mentioned
+  const dayRegexMap = [
+    ['Mon', /\b(mon|monday|somvar)\b/i],
+    ['Tue', /\b(tue|tues|tuesday|mangalvar)\b/i],
+    ['Wed', /\b(wed|wednesday|budhvar)\b/i],
+    ['Thu', /\b(thu|thur|thurs|thursday|guruvar)\b/i],
+    ['Fri', /\b(fri|friday|shukravar)\b/i],
+    ['Sat', /\b(sat|saturday|shanivar)\b/i],
+  ];
+  let matchedDays = dayRegexMap.filter(([, re]) => re.test(low)).map(([d]) => d);
+
+  const wantsFreeOrLight = /(free day|light day|khali din|halke din|early day|kam class|free days|light days)/i.test(low);
+  const wantsHeavy = /(heavy day|busy day|late day)/i.test(low);
+
+  if (matchedDays.length === 0 && wantsFreeOrLight) {
+    const light = (plan?.days || []).filter((d) => d.day_load === 'light').map((d) => d.day);
+    matchedDays = light.length ? light : ['Tue', 'Thu', 'Sat'];
+  } else if (matchedDays.length === 0 && wantsHeavy) {
+    const heavy = (plan?.days || []).filter((d) => d.day_load === 'heavy').map((d) => d.day);
+    matchedDays = heavy.length ? heavy : ['Mon', 'Wed'];
+  }
+
+  // 2) Detect duration in minutes (English + Hinglish!)
+  let durationMin = null;
+  const minMatch = low.match(/(\d{1,3})\s*(?:min|mins|minute|minutes|m)\b/);
+  const hrMatch = low.match(/(\d+(?:\.\d+)?)\s*(?:hr|hrs|hour|hours|ghanta|ghante)\b/);
+  if (minMatch) durationMin = Math.max(15, Math.min(180, parseInt(minMatch[1], 10)));
+  else if (/aadha\s*ghanta|half\s*(?:an\s*)?hour/.test(low)) durationMin = 30;
+  else if (/ek\s*ghanta/.test(low)) durationMin = 60;
+  else if (hrMatch) durationMin = Math.max(15, Math.min(180, Math.round(parseFloat(hrMatch[1]) * 60)));
+
+  // 3) Detect start time (e.g. "6pm ke bad", "after 6pm", "at 7:30 pm", "subah 7 baje")
+  let startHHMM = null;
+  const afterMatch = low.match(/(?:after|ke\s*bad|ke\s*baad|at|from|pe|par)\s*(\d{1,2}(?::\d{2})?)\s*(am|pm|baje)?/i);
+  const beforeTimeMatch = low.match(/(\d{1,2}(?::\d{2})?)\s*(am|pm|baje)\s*(?:ke\s*bad|ke\s*baad|after|se|onwards|tak)/i);
+  const bareAmPm = low.match(/\b(\d{1,2}(?::\d{2})?)\s*(am|pm)\b/i);
+  const tMatch = beforeTimeMatch || afterMatch || bareAmPm;
+
+  if (tMatch) {
+    const token = tMatch[1];
+    const mer = (tMatch[2] || '').toLowerCase();
+    if (mer === 'baje') {
+      const h = parseInt(token, 10);
+      startHHMM = `${String(h >= 1 && h <= 11 && /(shaam|evening|night|raat)/.test(low) ? h + 12 : h).padStart(2, '0')}:00`;
+    } else {
+      startHHMM = normalizeTimeToken(`${token}${mer}`);
+    }
+  } else if (/(subah|morning)/.test(low)) {
+    startHHMM = '07:00';
+  } else if (/(shaam|evening)/.test(low)) {
+    startHHMM = '18:00';
+  }
+
+  // 4) Reset / clear command
+  if (/(clear|reset|hata do)\s*(?:all\s*)?(?:custom|ai)/i.test(low)) {
+    actions.push({ type: 'clear_custom_blocks' });
+    return {
+      reply: 'Custom AI blocks hata diye — timeline wapas auto-balanced schedule par hai!',
+      actions,
+      engine: 'smart-prompt-engine',
+    };
+  }
+
+  // 5) Low energy / recovery intent
+  if (/(low energy|tired|thak|recovery|rest day|aram)/i.test(low)) {
+    const days = matchedDays.length ? matchedDays : ['Wed'];
+    actions.push({ type: 'set_low_energy', days, enabled: !/(remove|disable|normal|off)/i.test(low) });
+  }
+
+  // 6) Cancel intent
+  if (/(cancel|hata|drop|nahi hai|no class|skip)/i.test(low) && !/(custom|ai)/i.test(low)) {
+    const knownKeywords = [
+      'technical', 'communication', 'networks', 'discrete', 'software', 'project',
+      'data structures', 'operating', 'cloud', 'algorithms', 'workshop',
+      'seminar', 'lab', 'lecture', 'tutorial', 'meeting', 'sync', 'dbms', 'os', 'math', 'ml',
+    ];
+    const kw = knownKeywords.find((k) => new RegExp(`\\b${k}\\b`, 'i').test(low)) || '';
+    if (matchedDays.length) {
+      actions.push({ type: 'cancel_matching', day: matchedDays[0], keyword: kw });
+    } else if (kw) {
+      actions.push({ type: 'cancel_matching', keyword: kw });
+    }
+  }
+
+  // 7) Gym / Workout scheduling intent
+  if (/\b(gym|workout|exercise|fitness|chest|cardio|legs)\b/i.test(low)) {
+    const dur = durationMin || goals.gym_duration_min || 30;
+    const days = matchedDays.length ? matchedDays : ((plan?.days || []).filter((d) => d.day_load === 'light').map((d) => d.day));
+    const finalDays = days.length ? days : ['Tue', 'Thu', 'Sat'];
+    const sTime = startHHMM || '18:00';
+    const eTime = fromMinutes(toMinutes(sTime) + dur);
+    const windowPref = toMinutes(sTime) < 12 * 60 ? 'morning' : 'evening';
+
+    actions.push({ type: 'clear_custom_blocks', category: 'gym' });
+    actions.push({
+      type: 'update_goals',
+      gym_duration_min: dur,
+      gym_per_week: finalDays.length,
+      preferred_workout_window: windowPref,
+      gym_after_time: windowPref === 'evening' ? sTime : undefined,
+    });
+    actions.push({
+      type: 'add_custom_block',
+      days: finalDays,
+      title: `Gym Workout (${dur} min)`,
+      start: sTime,
+      end: eTime,
+      room: 'Fitness Center',
+      category: 'gym',
+    });
+
+    return {
+      reply: `Done! ${dur} min ka Gym ${format12h(sTime)}–${format12h(eTime)} par ${finalDays.join(', ')} (free/light days) me schedule kar diya hai!`,
+      actions,
+      engine: 'smart-prompt-engine',
+    };
+  }
+
+  // 8) Sports scheduling intent
+  if (/\b(sports|cricket|football|badminton|running|jog|walk|basketball)\b/i.test(low)) {
+    const dur = durationMin || goals.sports_duration_min || 60;
+    const days = matchedDays.length ? matchedDays : ((plan?.days || []).filter((d) => d.day_load === 'light').map((d) => d.day)).slice(0, 2);
+    const finalDays = days.length ? days : ['Thu', 'Sat'];
+    const sTime = startHHMM || '17:30';
+    const eTime = fromMinutes(toMinutes(sTime) + dur);
+
+    const sportName = low.includes('cricket') ? 'Cricket'
+      : low.includes('football') ? 'Football'
+        : low.includes('badminton') ? 'Badminton'
+          : low.includes('running') || low.includes('jog') ? 'Running / Cardio'
+            : 'Sports Session';
+
+    actions.push({ type: 'clear_custom_blocks', category: 'sports' });
+    actions.push({
+      type: 'update_goals',
+      sports_duration_min: dur,
+      sports_per_week: finalDays.length,
+    });
+    actions.push({
+      type: 'add_custom_block',
+      days: finalDays,
+      title: `${sportName} (${dur} min)`,
+      start: sTime,
+      end: eTime,
+      room: 'Sports Ground / Court',
+      category: 'sports',
+    });
+
+    return {
+      reply: `Done! ${sportName} (${dur} min) ${finalDays.join(', ')} ko ${format12h(sTime)}–${format12h(eTime)} par add kar diya!`,
+      actions,
+      engine: 'smart-prompt-engine',
+    };
+  }
+
+  // 9) Study / Coding scheduling intent
+  if (/\b(study|padhai|coding|code|dsa|revision|assign|assignment)\b/i.test(low)) {
+    const weeklyHrsMatch = low.match(/(\d{1,2})\s*(?:hr|hrs|hour|hours|ghanta|ghante).*(?:week|hafte)?/);
+    if (!matchedDays.length && !startHHMM && weeklyHrsMatch) {
+      const hrs = Math.max(2, Math.min(24, parseInt(weeklyHrsMatch[1], 10)));
+      actions.push({ type: 'update_goals', study_hours_per_week: hrs });
+      return {
+        reply: `Weekly study target update karke ${hrs} hrs/week kar diya aur timeline rebalance ho gaya!`,
+        actions,
+        engine: 'smart-prompt-engine',
+      };
+    }
+
+    const dur = durationMin || 60;
+    const days = matchedDays.length ? matchedDays : ['Tue', 'Thu'];
+    const sTime = startHHMM || '19:00';
+    const eTime = fromMinutes(toMinutes(sTime) + dur);
+    const cat = /coding|code|dsa/.test(low) ? 'coding' : 'study';
+    const label = cat === 'coding' ? `Coding Practice (${dur} min)` : `Study Session (${dur} min)`;
+
+    actions.push({
+      type: 'add_custom_block',
+      days,
+      title: label,
+      start: sTime,
+      end: eTime,
+      room: cat === 'coding' ? 'CS Study Desk' : 'Study Desk',
+      category: cat,
+    });
+
+    return {
+      reply: `Done! "${label}" ko ${days.join(', ')} (${format12h(sTime)}–${format12h(eTime)}) par schedule kar diya!`,
+      actions,
+      engine: 'smart-prompt-engine',
+    };
+  }
+
+  if (actions.length > 0) {
+    return {
+      reply: 'Done! Tumhare prompt ke hisaab se schedule update kar diya hai.',
+      actions,
+      engine: 'smart-prompt-engine',
+    };
+  }
+
+  return {
+    reply: 'Thoda clear likho jaise: "Mera 30 min ka gym 6pm ke bad free days me schedule karo", "Cricket add karo Sat morning", ya "Wednesday low energy mark karo".',
+    actions: [],
+    engine: 'smart-prompt-engine',
+  };
 }

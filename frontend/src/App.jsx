@@ -6,13 +6,15 @@ import TimelineView from './components/TimelineView';
 import WeekOverview from './components/WeekOverview';
 import SlotEditor from './components/SlotEditor';
 import ChaosPanel from './components/ChaosPanel';
-import { DAY_ORDER, LOCAL_SAMPLES } from './data/fallbackEngine';
+import AiCommandBar from './components/AiCommandBar';
+import { applyAiActions, DAY_ORDER, LOCAL_SAMPLES } from './data/fallbackEngine';
 import {
   checkBackendHealth,
   fetchSamples,
   generateAdaptivePlan,
   parseTimetableFile,
   parseTimetableText,
+  runAiCommand,
   triggerChaosEvent,
 } from './lib/api';
 
@@ -22,6 +24,10 @@ export default function App() {
   const [slots, setSlots] = useState(LOCAL_SAMPLES[0].slots);
   const [goals, setGoals] = useState(LOCAL_SAMPLES[0].goals);
   const [energyDays, setEnergyDays] = useState([]);
+  const [customBlocks, setCustomBlocks] = useState([]);
+  const [aiHistory, setAiHistory] = useState([]);
+  const [isAiRunning, setIsAiRunning] = useState(false);
+  const [lastAiResult, setLastAiResult] = useState(null);
   const [selectedDay, setSelectedDay] = useState('Mon');
   const [view, setView] = useState('timeline');
   const [plan, setPlan] = useState(null);
@@ -64,18 +70,18 @@ export default function App() {
     };
   }, []);
 
-  // Recompute adaptive plan whenever slots, goals, or energyDays change
+  // Recompute adaptive plan whenever slots, goals, energyDays, or AI custom blocks change
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const next = await generateAdaptivePlan(slots, goals, energyDays);
+      const next = await generateAdaptivePlan(slots, goals, energyDays, customBlocks);
       if (!cancelled) setPlan(next);
     }, 80);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [slots, goals, energyDays]);
+  }, [slots, goals, energyDays, customBlocks]);
 
   const activeDaySummary = useMemo(
     () => plan?.days?.find((d) => d.day === selectedDay) || plan?.days?.[0],
@@ -92,6 +98,9 @@ export default function App() {
     setSlots(sample.slots.map((s) => ({ ...s, cancelled: false })));
     setGoals({ ...sample.goals });
     setEnergyDays([]);
+    setCustomBlocks([]);
+    setLastAiResult(null);
+    setAiHistory([]);
     setLastChanges([]);
     setStatusMessage({ tone: 'ok', text: `Loaded "${sample.label}" (${sample.slots.length} slots).` });
     showToast(`Switched profile to ${sample.persona}`);
@@ -170,8 +179,73 @@ export default function App() {
     setSlots(sample.slots.map((s) => ({ ...s, cancelled: false })));
     setGoals({ ...sample.goals });
     setEnergyDays([]);
+    setCustomBlocks([]);
+    setLastAiResult(null);
+    setAiHistory([]);
     setLastChanges([]);
     showToast('Reset timeline to original schedule');
+  };
+
+  const handleAiCommand = async (promptText) => {
+    setIsAiRunning(true);
+    try {
+      const result = await runAiCommand(promptText, { slots, goals, energyDays, plan });
+      if (result.actions?.length) {
+        // Save snapshot for 1-click Undo
+        setAiHistory((prev) => [
+          ...prev.slice(-9),
+          {
+            slots: slots.map((s) => ({ ...s })),
+            goals: { ...goals },
+            energyDays: [...energyDays],
+            customBlocks: [...customBlocks],
+            selectedDay,
+          },
+        ]);
+
+        const next = applyAiActions(result.actions, {
+          slots,
+          goals,
+          energyDays,
+          customBlocks,
+        });
+        setSlots(next.slots);
+        setGoals(next.goals);
+        setEnergyDays(next.energyDays);
+        setCustomBlocks(next.customBlocks);
+        setLastAiResult({
+          reply: result.reply,
+          engine: result.engine,
+          applied: next.applied,
+        });
+        if (next.focusDay) setSelectedDay(next.focusDay);
+        setView('timeline');
+        showToast(next.applied[0] || 'AI updated your plan!');
+      } else {
+        setLastAiResult({
+          reply: result.reply,
+          engine: result.engine,
+          applied: [],
+        });
+      }
+    } finally {
+      setIsAiRunning(false);
+    }
+  };
+
+  const handleUndoAi = () => {
+    setAiHistory((prev) => {
+      if (!prev.length) return prev;
+      const snapshot = prev[prev.length - 1];
+      setSlots(snapshot.slots);
+      setGoals(snapshot.goals);
+      setEnergyDays(snapshot.energyDays);
+      setCustomBlocks(snapshot.customBlocks);
+      setSelectedDay(snapshot.selectedDay);
+      setLastAiResult(null);
+      showToast('Reverted last AI change');
+      return prev.slice(0, -1);
+    });
   };
 
   const handleUpdateSlot = (id, patch) => {
@@ -263,8 +337,16 @@ export default function App() {
             />
           </aside>
 
-          {/* Right Column: Day Pills + Chaos + Active View */}
+          {/* Right Column: AI Prompt Bar + Day Pills + Chaos + Active View */}
           <section className="space-y-4 lg:col-span-8">
+            <AiCommandBar
+              onSubmit={handleAiCommand}
+              isRunning={isAiRunning}
+              lastAiResult={lastAiResult}
+              canUndo={aiHistory.length > 0}
+              onUndo={handleUndoAi}
+            />
+
             {/* Day Selector Pills */}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
               {DAY_ORDER.map((day) => {

@@ -197,12 +197,13 @@ export default function TimelineView({ daySummary, onQuickCancel }) {
           const Icon = style.icon;
           const isAdaptive = block.source !== 'fixed';
           const isChaos = block.source === 'chaos_replan';
+          const isAiCommand = block.source === 'ai_command';
 
           return (
             <div
               key={block.id}
               className={`animate-slide-in group relative flex gap-3 rounded-2xl border p-3.5 transition hover:translate-x-0.5 sm:gap-4 ${style.card} ${
-                isChaos ? 'ring-1 ring-[#25f0a0] shadow-lg shadow-[#25f0a0]/15' : ''
+                isChaos || isAiCommand ? 'ring-1 ring-[#25f0a0] shadow-lg shadow-[#25f0a0]/15' : ''
               }`}
             >
               {/* Left color indicator */}
@@ -224,12 +225,13 @@ export default function TimelineView({ daySummary, onQuickCancel }) {
                     <Icon className="h-3 w-3" />
                     {style.label}
                   </span>
-                  {isChaos && (
+                  {(isChaos || isAiCommand) && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#080e21]">
-                      <Zap className="h-2.5 w-2.5" /> Re-Planned
+                      {isAiCommand ? <Sparkles className="h-2.5 w-2.5" /> : <Zap className="h-2.5 w-2.5" />}
+                      {isAiCommand ? 'AI Updated' : 'Re-Planned'}
                     </span>
                   )}
-                  {isAdaptive && !isChaos && (
+                  {isAdaptive && !isChaos && !isAiCommand && (
                     <span className="rounded-full border border-[#25f0a0]/35 bg-[#080e21]/60 px-2 py-0.5 text-[10px] font-semibold text-[#25f0a0]">
                       {block.source === 'gap_optimizer' ? 'Smart Gap' : 'Auto-Balanced'}
                     </span>

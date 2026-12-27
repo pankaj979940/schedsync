@@ -1,4 +1,10 @@
-import { LOCAL_SAMPLES, localBuildPlan, localChaosReplan, localParseText } from '../data/fallbackEngine';
+import {
+  LOCAL_SAMPLES,
+  localBuildPlan,
+  localChaosReplan,
+  localParseAiCommand,
+  localParseText,
+} from '../data/fallbackEngine';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -237,24 +243,63 @@ export async function parseTimetableFile(file, profileHint = 'College Student') 
   };
 }
 
-export async function generateAdaptivePlan(slots, goals, energyDays = []) {
+export async function generateAdaptivePlan(slots, goals, energyDays = [], customBlocks = []) {
+  // Always run local engine when user has AI-pinned custom blocks or gym_after_time so Vercel matches 1:1
+  if (!customBlocks.length && !goals.gym_after_time && API_BASE) {
+    try {
+      const res = await fetchWithTimeout('/api/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slots,
+          goals,
+          energy_days: energyDays,
+          use_ai_coach: true,
+        }),
+      }, 8000);
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) return await res.json();
+    } catch {
+      // Fallback below
+    }
+  }
+  return localBuildPlan(slots, goals, energyDays, [], customBlocks);
+}
+
+export async function runAiCommand(prompt, { slots, goals, energyDays, plan }) {
+  const daySummaries = (plan?.days || []).map((d) => ({
+    day: d.day,
+    day_load: d.day_load,
+    end_time: d.end_time,
+    fixed_hours: d.fixed_hours,
+  }));
+
+  // 1) Try live Vercel Serverless Gemini endpoint (/api/ai-command)
   try {
-    const res = await fetchWithTimeout('/api/plan', {
+    const res = await fetchWithTimeout('/api/ai-command', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        slots,
+        prompt,
         goals,
-        energy_days: energyDays,
-        use_ai_coach: true,
+        daySummaries,
+        energyDays,
+        slots,
       }),
-    }, 8000);
+    }, 20000);
     const ct = res.headers.get('content-type') || '';
-    if (res.ok && ct.includes('application/json')) return await res.json();
+    if (res.ok && ct.includes('application/json')) {
+      const data = await res.json();
+      if (Array.isArray(data.actions) && data.actions.length > 0) {
+        return data;
+      }
+    }
   } catch {
-    // Fallback below
+    // Graceful fallback to smart English+Hinglish parser below
   }
-  return localBuildPlan(slots, goals, energyDays);
+
+  // 2) Smart local Hinglish/English fallback engine (always mutates schedule cleanly!)
+  return localParseAiCommand(prompt, { slots, goals, energyDays, plan });
 }
 
 export async function triggerChaosEvent({ slots, goals, energyDays, eventType, day, slotId, extendTo }) {
