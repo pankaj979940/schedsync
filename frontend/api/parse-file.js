@@ -77,7 +77,9 @@ export default async function handler(req, res) {
       });
     }
 
-    const model = (process.env.GEMINI_MODEL || 'gemini-helium').trim();
+    const preferredModel = (process.env.GEMINI_MODEL || 'gemini-helium').trim();
+    const fallbackModels = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    const modelsToTry = [preferredModel, ...fallbackModels.filter((m) => m !== preferredModel)];
     const partType = mimeType === 'application/pdf' ? 'document' : 'image';
     const prompt = [
       `You are SchedSync's timetable extraction engine for a ${profileHint}.`,
@@ -89,32 +91,45 @@ export default async function handler(req, res) {
       'Do NOT output free gaps; only output fixed busy blocks.',
     ].join(' ');
 
-    const geminiRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': apiKey,
-        'Content-Type': 'application/json',
-        'Api-Revision': '2026-05-20',
-      },
-      body: JSON.stringify({
-        model,
-        input: [
-          { type: 'text', text: prompt },
-          { type: partType, data, mime_type: mimeType },
-        ],
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: TIMETABLE_SCHEMA,
-        },
-      }),
-    });
+    let geminiRes = null;
+    let usedModel = preferredModel;
+    let lastStatus = 502;
+    let lastErrSnippet = '';
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      console.error('[SchedSync /api/parse-file] Gemini error:', geminiRes.status, errText.slice(0, 300));
+    for (const candidateModel of modelsToTry) {
+      usedModel = candidateModel;
+      geminiRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': apiKey,
+          'Content-Type': 'application/json',
+          'Api-Revision': '2026-05-20',
+        },
+        body: JSON.stringify({
+          model: candidateModel,
+          input: [
+            { type: 'text', text: prompt },
+            { type: partType, data, mime_type: mimeType },
+          ],
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: TIMETABLE_SCHEMA,
+          },
+        }),
+      });
+
+      if (geminiRes.ok) break;
+      lastStatus = geminiRes.status;
+      lastErrSnippet = (await geminiRes.text()).slice(0, 300);
+      console.error(`[SchedSync /api/parse-file] ${candidateModel} returned ${lastStatus}:`, lastErrSnippet);
+      // Retry fallback model only on temporary overload / rate limit / model busy
+      if (![429, 500, 502, 503, 504].includes(lastStatus)) break;
+    }
+
+    if (!geminiRes || !geminiRes.ok) {
       return res.status(502).json({
-        detail: `Gemini API returned ${geminiRes.status}. Check GEMINI_API_KEY and model access in Vercel.`,
+        detail: `Gemini API returned ${lastStatus} across fallback models. Please try again in a moment.`,
       });
     }
 
@@ -139,7 +154,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       profile_name: parsed.profile_name || profileHint,
-      source_engine: model,
+      source_engine: usedModel,
       slots,
       warnings: Array.isArray(parsed.warnings) ? parsed.warnings : [],
     });
